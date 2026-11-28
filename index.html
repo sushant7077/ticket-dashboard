@@ -3,177 +3,80 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>L1 Ticket Dashboard - Manager</title>
+<title>L1 Ticket Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
 body{background:#f0f2f5;padding:14px}
 .top{background:#fff;padding:16px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;box-shadow:0 2px 10px #0001;margin-bottom:14px}
-.top h1{font-size:22px;color:#1a237e}
-.top p{font-size:13px;color:#666}
+.top h1{font-size:22px;color:#1a237e}.top p{font-size:13px;color:#666}
 .top button{background:#1a237e;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer}
 .top input{padding:10px;border:1px solid #ddd;border-radius:8px;width:280px}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
 .card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 10px #0001;text-align:center}
-.card small{color:#666;font-size:13px}
-.card b{font-size:32px;display:block;margin-top:6px}
-.green b{color:#1a7a2e}.red b{color:#d32f2f}.orange b{color:#ff6d00}.blue b{color:#1a237e}
-.filters{background:#fff;padding:12px;border-radius:12px;display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;box-shadow:0 2px 10px #0001}
+.card small{color:#666}.card b{font-size:32px;display:block;margin-top:6px}
+.green b{color:#1a7a2e}.blue b{color:#1a237e}.orange b{color:#ff6d00}
+.leader{background:#fff;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 2px 10px #0001}
+.leader-row{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #eee;gap:10px}
+.bar{height:10px;background:#eee;border-radius:10px;flex:1;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:#1a7a2e}
+.filters{background:#fff;padding:12px;border-radius:12px;display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .filters select,.filters input{padding:9px;border:1px solid #ddd;border-radius:8px}
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .chart-box{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 10px #0001}
-.chart-box h3{font-size:15px;margin-bottom:10px}
-.table-box{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px #0001;overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:13px;min-width:700px}
-th{background:#1a237e;color:#fff;padding:12px 8px;text-align:left}
-td{padding:10px 8px;border-bottom:1px solid #eee}
-.badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;color:#fff}
-.solved{background:#1a7a2e}.pending{background:#d32f2f}.progress{background:#ff6d00}
-.leader{background:#fff;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 2px 10px #0001}
-.leader h3{margin-bottom:12px}
-.leader-row{display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid #eee;gap:10px}
-.leader-row b{color:#1a237e}
-.bar{height:8px;background:#eee;border-radius:10px;flex:1;overflow:hidden;min-width:60px}
-.bar i{display:block;height:100%;background:#1a7a2e}
-@media(max-width:700px){.cards{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.top input{width:100%}}
+.table-box{background:#fff;border-radius:12px;overflow:hidden;overflow-x:auto;box-shadow:0 2px 10px #0001}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:600px}
+th{background:#1a237e;color:#fff;padding:12px 8px;text-align:left}td{padding:11px 8px;border-bottom:1px solid #eee}
+@media(max-width:700px){.cards{grid-template-columns:1fr}.charts{grid-template-columns:1fr}.top input{width:100%}}
 </style>
 </head>
 <body>
-
-<div class="top">
-  <div><h1>🎫 L1 Ticket Dashboard</h1><p>Manager View • Live from Google Sheet • <span id="lastUpdate">Loading...</span></p></div>
-  <input type="text" id="search" placeholder="🔍 Search Ticket / Agent / Issue..." oninput="render()">
-  <button onclick="loadData()">🔄 Refresh Data</button>
-</div>
-
-<div class="cards">
-  <div class="card blue"><small>Total Tickets</small><b id="cTotal">0</b></div>
-  <div class="card green"><small>✅ Solved</small><b id="cSolved">0</b></div>
-  <div class="card red"><small>⏳ Pending</small><b id="cPending">0</b></div>
-  <div class="card orange"><small>🔧 In Progress</small><b id="cProgress">0</b></div>
-</div>
-
-<div class="leader">
-  <h3>🏆 Top Performer - 10 Member - Kon Kiti Solve Kela</h3>
-  <div id="leaderboard"></div>
-</div>
-
-<div class="filters">
-  <select id="fAgent" onchange="render()"><option value="">All Agents</option></select>
-  <select id="fStatus" onchange="render()"><option value="">All Status</option><option>Solved</option><option>Pending</option><option>In Progress</option></select>
-  <select id="fPriority" onchange="render()"><option value="">All Priority</option><option>High</option><option>Medium</option><option>Low</option></select>
-  <input type="date" id="fDate" onchange="render()">
-  <button onclick="exportCSV()" style="background:#1a7a2e;color:#fff;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:700">⬇️ Export CSV</button>
-</div>
-
-<div class="charts">
-  <div class="chart-box"><h3>📊 Agent Wise Solved (10 Member)</h3><canvas id="chartAgent"></canvas></div>
-  <div class="chart-box"><h3>📈 Status Wise</h3><canvas id="chartStatus"></canvas></div>
-</div>
-
-<div class="table-box">
-  <table>
-    <thead><tr><th>Ticket ID</th><th>Date</th><th>Agent</th><th>Issue</th><th>Priority</th><th>Status</th><th>Solved Date</th></tr></thead>
-    <tbody id="tbody"></tbody>
-  </table>
-</div>
-
+<div class="top"><div><h1>🎫 L1 Ticket Dashboard</h1><p>Manager View • <span id="lastUpdate">Loading...</span></p></div><input type="text" id="search" placeholder="🔍 Search Agent..." oninput="render()"><button onclick="loadData()">🔄 Refresh</button></div>
+<div class="cards"><div class="card blue"><small>Total Tickets Solved</small><b id="cTotal">0</b></div><div class="card green"><small>Total Agents</small><b id="cAgents">0</b></div><div class="card orange"><small>Top Performer</small><b id="cTop" style="font-size:20px">-</b></div></div>
+<div class="leader"><h3>🏆 Top Performer - Kon Kiti Solve Kela</h3><div id="leaderboard"></div></div>
+<div class="filters"><select id="fAgent" onchange="render()"><option value="">All Agents</option></select><input type="date" id="fDate" onchange="render()"><button onclick="exportCSV()" style="background:#1a7a2e;color:#fff;border:none;padding:9px 14px;border-radius:8px;font-weight:700;cursor:pointer">⬇️ Export CSV</button></div>
+<div class="charts"><div class="chart-box"><h3>📊 Agent Wise Solved</h3><canvas id="chartAgent"></canvas></div><div class="chart-box"><h3>📈 Date Wise Solved</h3><canvas id="chartDate"></canvas></div></div>
+<div class="table-box"><table><thead><tr><th>Tickets</th><th>Date</th><th>Agent</th></tr></thead><tbody id="tbody"></tbody></table></div>
 <script>
-// TUMCHA SHEET ID - ALREADY TAKLELA AHE
 const SHEET_ID = "1hc5oTVHbRHlloYNPNDr-YEXT0qUpa1xNx2tAYQUzBEU";
 const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Sheet1`;
-
-let allData = [];
-let chart1, chart2;
-
+let allData=[]; let chart1, chart2;
 async function loadData(){
-  document.getElementById('lastUpdate').innerText = "Loading...";
+  document.getElementById('lastUpdate').innerText="Loading...";
   try{
-    let res = await fetch(SHEET_URL);
-    let text = await res.text();
-    let rows = parseCSV(text);
-    let headers = rows[0].map(h=>h.trim().toLowerCase());
-    allData = rows.slice(1).filter(r=>r[0]).map(r=>{
-      let o={}; headers.forEach((h,i)=>o[h]=r[i]||""); return o;
-    });
-    let agents = [...new Set(allData.map(d=>d['agent name']||d['agent']))].filter(Boolean);
-    document.getElementById('fAgent').innerHTML = '<option value="">All Agents</option>' + agents.map(a=>`<option>${a}</option>`).join('');
-    document.getElementById('lastUpdate').innerText = "Updated: " + new Date().toLocaleString('en-IN');
+    let res=await fetch(SHEET_URL); let text=await res.text();
+    let rows=parseCSV(text);
+    // Row 0 = Ticket ID, Date, Agent
+    allData=rows.slice(1).filter(r=>r[0]||r[2]).map(r=>({tickets:parseInt(r[0])||0, date:r[1]||"", agent:(r[2]||"").trim()}));
+    let agents=[...new Set(allData.map(d=>d.agent))].filter(Boolean);
+    document.getElementById('fAgent').innerHTML='<option value="">All Agents</option>'+agents.map(a=>`<option>${a}</option>`).join('');
+    document.getElementById('lastUpdate').innerText="Updated: "+new Date().toLocaleString('en-IN');
     render();
-  }catch(e){ document.getElementById('tbody').innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px">❌ Sheet Load Nahi Zala. Sheet Share - Anyone with link + Publish to web kele ka check kara.</td></tr>`; }
+  }catch(e){ document.getElementById('tbody').innerHTML=`<tr><td colspan="3" style="text-align:center;padding:20px">❌ Sheet Load Nahi Zala. Sheet - Share > Anyone with link + Publish to web kara.</td></tr>`; }
 }
-function parseCSV(t){
-  let rows=[], row=[], cur="", inQ=false;
-  for(let i=0;i<t.length;i++){
-    let c=t[i];
-    if(c=='"'){ if(inQ && t[i+1]=='"'){cur+='"'; i++;} else inQ=!inQ; }
-    else if(c==',' && !inQ){ row.push(cur); cur=""; }
-    else if((c=='\n'||c=='\r') && !inQ){ if(cur!==""||row.length){ row.push(cur); rows.push(row); row=[]; cur=""; } if(c=='\r'&&t[i+1]=='\n') i++; }
-    else cur+=c;
-  }
-  if(cur!==""||row.length){ row.push(cur); rows.push(row); }
-  return rows;
-}
+function parseCSV(t){let rows=[],row=[],cur="",inQ=false;for(let i=0;i<t.length;i++){let c=t[i];if(c=='"'){if(inQ&&t[i+1]=='"'){cur+='"';i++;}else inQ=!inQ;}else if(c==','&&!inQ){row.push(cur);cur="";}else if((c=='\n'||c=='\r')&&!inQ){if(cur!==""||row.length){row.push(cur);rows.push(row);row=[];cur="";}if(c=='\r'&&t[i+1]=='\n')i++;}else cur+=c;}if(cur!==""||row.length){row.push(cur);rows.push(row);}return rows;}
 function render(){
-  let q = document.getElementById('search').value.toLowerCase();
-  let fa = document.getElementById('fAgent').value;
-  let fs = document.getElementById('fStatus').value;
-  let fp = document.getElementById('fPriority').value;
-  let fd = document.getElementById('fDate').value;
-  let filtered = allData.filter(d=>{
-    let agent = d['agent name']||d['agent']||"";
-    let status = d['status']||"";
-    let pri = d['priority']||"";
-    let date = d['date']||"";
-    let txt = Object.values(d).join(" ").toLowerCase();
-    if(q && !txt.includes(q)) return false;
-    if(fa && agent!=fa) return false;
-    if(fs && status!=fs) return false;
-    if(fp && pri!=fp) return false;
-    if(fd && !date.includes(fd)) return false;
-    return true;
-  });
-  let solved = allData.filter(d=>(d['status']||"").toLowerCase()=="solved").length;
-  let pending = allData.filter(d=>(d['status']||"").toLowerCase()=="pending").length;
-  let prog = allData.filter(d=>(d['status']||"").toLowerCase().includes("progress")).length;
-  document.getElementById('cTotal').innerText = allData.length;
-  document.getElementById('cSolved').innerText = solved;
-  document.getElementById('cPending').innerText = pending;
-  document.getElementById('cProgress').innerText = prog;
-  let byAgent = {};
-  allData.forEach(d=>{
-    let a = d['agent name']||d['agent']||"Unknown";
-    if(!byAgent[a]) byAgent[a]={total:0,solved:0};
-    byAgent[a].total++;
-    if((d['status']||"").toLowerCase()=="solved") byAgent[a].solved++;
-  });
-  let sorted = Object.entries(byAgent).sort((a,b)=>b[1].solved-a[1].solved);
-  let max = sorted[0]?.[1].solved || 1;
-  document.getElementById('leaderboard').innerHTML = sorted.map(([name,v],i)=>{
-    let pct = Math.round(v.solved/max*100);
-    let medal = i==0?"🥇":i==1?"🥈":i==2?"🥉":(i+1)+".";
-    return `<div class="leader-row"><span>${medal} <b>${name}</b> - ${v.solved} Solved / ${v.total} Total</span><div class="bar"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>`;
-  }).join('') || "No Data";
-  document.getElementById('tbody').innerHTML = filtered.map(d=>{
-    let st = (d['status']||"").toLowerCase();
-    let cls = st=="solved"?"solved":st=="pending"?"pending":"progress";
-    return `<tr><td><b>${d['ticket id']||d['ticket']||""}</b></td><td>${d['date']||""}</td><td>${d['agent name']||d['agent']||""}</td><td>${d['issue']||""}</td><td>${d['priority']||""}</td><td><span class="badge ${cls}">${d['status']||""}</span></td><td>${d['solved date']||"-"}</td></tr>`;
-  }).join('') || `<tr><td colspan="7" style="text-align:center;padding:20px">No Tickets Found</td></tr>`;
-  let agentNames = sorted.map(s=>s[0]);
-  let agentSolved = sorted.map(s=>s[1].solved);
-  if(chart1) chart1.destroy();
-  chart1 = new Chart(document.getElementById('chartAgent'),{type:'bar',data:{labels:agentNames,[STRIPPED]
-  if(chart2) chart2.destroy();
-  chart2 = new Chart(document.getElementById('chartStatus'),{type:'doughnut',data:{labels:['Solved',[STRIPPED] Progress'],datasets:[{data:[solved,[STRIPPED]
+  let q=document.getElementById('search').value.toLowerCase();
+  let fa=document.getElementById('fAgent').value;
+  let fd=document.getElementById('fDate').value;
+  let filtered=allData.filter(d=>{if(q&&!d.agent.toLowerCase().includes(q))return false;if(fa&&d.agent!=fa)return false;if(fd&&!d.date.includes(fd))return false;return true;});
+  let total=allData.reduce((s,d)=>s+d.tickets,0);
+  document.getElementById('cTotal').innerText=total;
+  let byAgent={}; allData.forEach(d=>{if(!byAgent[d.agent])byAgent[d.agent]=0; byAgent[d.agent]+=d.tickets;});
+  document.getElementById('cAgents').innerText=Object.keys(byAgent).length;
+  let sorted=Object.entries(byAgent).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('cTop').innerText=sorted[0]?sorted[0][0]+" ("+sorted[0][1]+")":"-";
+  let max=sorted[0]?.[1]||1;
+  document.getElementById('leaderboard').innerHTML=sorted.map(([name,val],i)=>{let pct=Math.round(val/max*100);let medal=i==0?"🥇":i==1?"🥈":i==2?"🥉":(i+1)+".";return `<div class="leader-row"><span>${medal} <b>${name}</b></span><div class="bar"><i style="width:${pct}%"></i></div><b>${val} Tickets</b></div>`;}).join('')||"No Data";
+  document.getElementById('tbody').innerHTML=filtered.map(d=>`<tr><td><b>${d.tickets}</b></td><td>${d.date}</td><td>${d.agent}</td></tr>`).join('')||`<tr><td colspan="3" style="text-align:center;padding:20px">No Data</td></tr>`;
+  if(chart1)chart1.destroy();
+  chart1=new Chart(document.getElementById('chartAgent'),{type:'bar',data:{labels:sorted.map(s=>s[0]),[STRIPPED]
+  let byDate={}; allData.forEach(d=>{if(!byDate[d.date])byDate[d.date]=0; byDate[d.date]+=d.tickets;});
+  let dKeys=Object.keys(byDate).sort();
+  if(chart2)chart2.destroy();
+  chart2=new Chart(document.getElementById('chartDate'),{type:'line',data:{labels:dKeys,[STRIPPED]
 }
-function exportCSV(){
-  let rows = [["Ticket ID","Date","Agent","Issue","Status","Priority","Solved Date"]];
-  allData.forEach(d=>rows.push([d['ticket id'],d['date'],d['agent name']||d['agent'],d['issue'],d['status'],d['priority'],d['solved date']]));
-  let csv = rows.map(r=>r.join(",")).join("\n");
-  let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='L1-Tickets.csv'; a.click();
-}
-loadData();
-setInterval(loadData, 60000);
+function exportCSV(){let csv="Tickets,Date,Agent\n"+allData.map(d=>d.tickets+","+d.date+","+d.agent).join("\n");let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='L1-Tickets.csv';a.click();}
+loadData(); setInterval(loadData,60000);
 </script>
 </body>
 </html>
