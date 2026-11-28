@@ -38,7 +38,7 @@ th{background:#1a237e;color:#fff;padding:12px 8px;text-align:left}td{padding:11p
 <div class="table-box"><table><thead><tr><th>Tickets</th><th>Date</th><th>Agent</th></tr></thead><tbody id="tbody"></tbody></table></div>
 <script>
 const SHEET_ID = "1hc5oTVHbRHlloYNPNDr-YEXT0qUpa1xNx2tAYQUzBEU";
-const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Sheet1`;
+const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`;
 let allData=[]; let chart1, chart2;
 async function loadData(){
   document.getElementById('lastUpdate').innerText="Loading...";
