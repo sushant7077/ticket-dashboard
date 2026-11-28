@@ -38,45 +38,93 @@ th{background:#1a237e;color:#fff;padding:12px 8px;text-align:left}td{padding:11p
 <div class="table-box"><table><thead><tr><th>Tickets</th><th>Date</th><th>Agent</th></tr></thead><tbody id="tbody"></tbody></table></div>
 <script>
 const SHEET_ID = "1hc5oTVHbRHlloYNPNDr-YEXT0qUpa1xNx2tAYQUzBEU";
-const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`;
-let allData=[]; let chart1, chart2;
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/export?format=csv";
+let allData = [];
+let chart1 = null;
+let chart2 = null;
 async function loadData(){
-  document.getElementById('lastUpdate').innerText="Loading...";
+  document.getElementById('lastUpdate').innerText = "Loading...";
   try{
-    let res=await fetch(SHEET_URL); let text=await res.text();
-    let rows=parseCSV(text);
-    // Row 0 = Ticket ID, Date, Agent
-    allData=rows.slice(1).filter(r=>r[0]||r[2]).map(r=>({tickets:parseInt(r[0])||0, date:r[1]||"", agent:(r[2]||"").trim()}));
-    let agents=[...new Set(allData.map(d=>d.agent))].filter(Boolean);
-    document.getElementById('fAgent').innerHTML='<option value="">All Agents</option>'+agents.map(a=>`<option>${a}</option>`).join('');
-    document.getElementById('lastUpdate').innerText="Updated: "+new Date().toLocaleString('en-IN');
+    let res = await fetch(SHEET_URL);
+    let text = await res.text();
+    let rows = parseCSV(text);
+    allData = rows.slice(1).filter(function(r){ return r[0] || r[2]; }).map(function(r){
+      return { tickets: parseInt(r[0]) || 0, date: r[1] || "", agent: (r[2] || "").trim() };
+    });
+    let agents = [];
+    allData.forEach(function(d){ if(d.agent && agents.indexOf(d.agent)===-1) agents.push(d.agent); });
+    document.getElementById('fAgent').innerHTML = '<option value="">All Agents</option>' + agents.map(function(a){ return '<option>'+a+'</option>'; }).join('');
+    document.getElementById('lastUpdate').innerText = "Updated: " + new Date().toLocaleString('en-IN');
     render();
-  }catch(e){ document.getElementById('tbody').innerHTML=`<tr><td colspan="3" style="text-align:center;padding:20px">❌ Sheet Load Nahi Zala. Sheet - Share > Anyone with link + Publish to web kara.</td></tr>`; }
+  }catch(e){
+    document.getElementById('tbody').innerHTML = '<tr><td colspan="3" style="text-align:center;padding:20px">Sheet Load Nahi Zala. Share > Anyone with link kara.</td></tr>';
+  }
 }
-function parseCSV(t){let rows=[],row=[],cur="",inQ=false;for(let i=0;i<t.length;i++){let c=t[i];if(c=='"'){if(inQ&&t[i+1]=='"'){cur+='"';i++;}else inQ=!inQ;}else if(c==','&&!inQ){row.push(cur);cur="";}else if((c=='\n'||c=='\r')&&!inQ){if(cur!==""||row.length){row.push(cur);rows.push(row);row=[];cur="";}if(c=='\r'&&t[i+1]=='\n')i++;}else cur+=c;}if(cur!==""||row.length){row.push(cur);rows.push(row);}return rows;}
+function parseCSV(t){
+  let rows=[], row=[], cur="", inQ=false;
+  for(let i=0;i<t.length;i++){
+    let c=t[i];
+    if(c=='"'){ if(inQ && t[i+1]=='"'){ cur+='"'; i++; } else inQ=!inQ; }
+    else if(c==',' && !inQ){ row.push(cur); cur=""; }
+    else if((c=='\n' || c=='\r') && !inQ){ if(cur!=="" || row.length){ row.push(cur); rows.push(row); row=[]; cur=""; } if(c=='\r' && t[i+1]=='\n') i++; }
+    else cur+=c;
+  }
+  if(cur!=="" || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
 function render(){
-  let q=document.getElementById('search').value.toLowerCase();
-  let fa=document.getElementById('fAgent').value;
-  let fd=document.getElementById('fDate').value;
-  let filtered=allData.filter(d=>{if(q&&!d.agent.toLowerCase().includes(q))return false;if(fa&&d.agent!=fa)return false;if(fd&&!d.date.includes(fd))return false;return true;});
-  let total=allData.reduce((s,d)=>s+d.tickets,0);
-  document.getElementById('cTotal').innerText=total;
-  let byAgent={}; allData.forEach(d=>{if(!byAgent[d.agent])byAgent[d.agent]=0; byAgent[d.agent]+=d.tickets;});
-  document.getElementById('cAgents').innerText=Object.keys(byAgent).length;
-  let sorted=Object.entries(byAgent).sort((a,b)=>b[1]-a[1]);
-  document.getElementById('cTop').innerText=sorted[0]?sorted[0][0]+" ("+sorted[0][1]+")":"-";
-  let max=sorted[0]?.[1]||1;
-  document.getElementById('leaderboard').innerHTML=sorted.map(([name,val],i)=>{let pct=Math.round(val/max*100);let medal=i==0?"🥇":i==1?"🥈":i==2?"🥉":(i+1)+".";return `<div class="leader-row"><span>${medal} <b>${name}</b></span><div class="bar"><i style="width:${pct}%"></i></div><b>${val} Tickets</b></div>`;}).join('')||"No Data";
-  document.getElementById('tbody').innerHTML=filtered.map(d=>`<tr><td><b>${d.tickets}</b></td><td>${d.date}</td><td>${d.agent}</td></tr>`).join('')||`<tr><td colspan="3" style="text-align:center;padding:20px">No Data</td></tr>`;
-  if(chart1)chart1.destroy();
-  chart1=new Chart(document.getElementById('chartAgent'),{type:'bar',data:{labels:sorted.map(s=>s[0]),[STRIPPED]
-  let byDate={}; allData.forEach(d=>{if(!byDate[d.date])byDate[d.date]=0; byDate[d.date]+=d.tickets;});
-  let dKeys=Object.keys(byDate).sort();
-  if(chart2)chart2.destroy();
-  chart2=new Chart(document.getElementById('chartDate'),{type:'line',data:{labels:dKeys,[STRIPPED]
+  let q = document.getElementById('search').value.toLowerCase();
+  let fa = document.getElementById('fAgent').value;
+  let fd = document.getElementById('fDate').value;
+  let filtered = allData.filter(function(d){
+    if(q && d.agent.toLowerCase().indexOf(q)===-1) return false;
+    if(fa && d.agent!==fa) return false;
+    if(fd && d.date.indexOf(fd)===-1) return false;
+    return true;
+  });
+  let total = 0;
+  allData.forEach(function(d){ total += d.tickets; });
+  document.getElementById('cTotal').innerText = total;
+  let byAgent = {};
+  allData.forEach(function(d){ if(!byAgent[d.agent]) byAgent[d.agent]=0; byAgent[d.agent]+=d.tickets; });
+  document.getElementById('cAgents').innerText = Object.keys(byAgent).length;
+  let sorted = Object.entries(byAgent).sort(function(a,b){ return b[1]-a[1]; });
+  document.getElementById('cTop').innerText = sorted[0] ? sorted[0][0] + " (" + sorted[0][1] + ")" : "-";
+  let max = sorted[0] ? sorted[0][1] : 1;
+  document.getElementById('leaderboard').innerHTML = sorted.map(function(entry, i){
+    let name = entry[0]; let val = entry[1];
+    let pct = Math.round(val / max * 100);
+    let medal = i===0 ? "🥇" : i===1 ? "🥈" : i===2 ? "🥉" : (i+1) + ".";
+    return '<div class="leader-row"><span>' + medal + ' <b>' + name + '</b></span><div class="bar"><i style="width:' + pct + '%"></i></div><b>' + val + ' Tickets</b></div>';
+  }).join('') || "No Data";
+  document.getElementById('tbody').innerHTML = filtered.map(function(d){
+    return '<tr><td><b>' + d.tickets + '</b></td><td>' + d.date + '</td><td>' + d.agent + '</td></tr>';
+  }).join('') || '<tr><td colspan="3" style="text-align:center;padding:20px">No Data</td></tr>';
+  if(chart1) chart1.destroy();
+  chart1 = new Chart(document.getElementById('chartAgent'), {
+    type: 'bar',
+    data: { labels: sorted.map(function(s){ return s[0]; }), datasets: [{ label: 'Tickets', data: sorted.map(function(s){ return s[1]; }), backgroundColor: '#1a237e' }] },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
+  let byDate = {};
+  allData.forEach(function(d){ if(!byDate[d.date]) byDate[d.date]=0; byDate[d.date]+=d.tickets; });
+  let dKeys = Object.keys(byDate).sort();
+  if(chart2) chart2.destroy();
+  chart2 = new Chart(document.getElementById('chartDate'), {
+    type: 'line',
+    data: { labels: dKeys, datasets: [{ label: 'Tickets', data: dKeys.map(function(k){ return byDate[k]; }), borderColor: '#1a7a2e', fill: false, tension: 0.3 }] },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
 }
-function exportCSV(){let csv="Tickets,Date,Agent\n"+allData.map(d=>d.tickets+","+d.date+","+d.agent).join("\n");let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='L1-Tickets.csv';a.click();}
-loadData(); setInterval(loadData,60000);
+function exportCSV(){
+  let csv = "Tickets,Date,Agent\n" + allData.map(function(d){ return d.tickets + "," + d.date + "," + d.agent; }).join("\n");
+  let a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'L1-Tickets.csv';
+  a.click();
+}
+loadData();
+setInterval(loadData, 60000);
 </script>
 </body>
 </html>
